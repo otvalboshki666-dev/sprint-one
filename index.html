@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+    <!DOCTYPE html>
+    <html lang="ru">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Кружок - поиск детских кружков</title>
+        <link rel="stylesheet" href="style.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+        <script src="https://api-maps.yandex.ru/2.1/?lang=ru_RU" type="text/javascript"></script>
+    </head>
+<body>
+    <div id="app">
+        <!-- Шапка с навигацией -->
+        <header class="header">
+            <div class="container">
+                <div class="logo">
+                    <i class="fas fa-child"></i>
+                    <h1>Кружок</h1>
+                </div>
+                <nav class="nav">
+                    <ul>
+                        <li><a href="#" @click.prevent="currentPage='home'" :class="{active: currentPage==='home'}">Главная</a></li>
+                        <li><a href="#" @click.prevent="currentPage='search'" :class="{active: currentPage==='search'}">Поиск</a></li>
+                        <li><a href="#" @click.prevent="currentPage='map'" :class="{active: currentPage==='map'}">Карта</a></li>
+                        <li><a href="#" @click.prevent="currentPage='recommendations'" :class="{active: currentPage==='recommendations'}">Рекомендации</a></li>
+                        <li><a href="#" @click.prevent="currentPage='account'" :class="{active: currentPage==='account'}">
+                            <i class="fas fa-user"></i> Личный кабинет
+                            <span class="notification-badge" v-if="unreadNotifications > 0">{{unreadNotifications}}</span>
+                        </a></li>
+                    </ul>
+                </nav>
+                <button class="mobile-menu-btn" @click="toggleMobileMenu">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Мобильное меню -->
+        <div class="mobile-menu" v-if="mobileMenuOpen">
+            <ul>
+                <li><a href="#" @click.prevent="changePage('home')">Главная</a></li>
+                <li><a href="#" @click.prevent="changePage('search')">Поиск</a></li>
+                <li><a href="#" @click.prevent="changePage('map')">Карта</a></li>
+                <li><a href="#" @click.prevent="changePage('recommendations')">Рекомендации</a></li>
+                <li><a href="#" @click.prevent="changePage('account')">Личный кабинет</a></li>
+            </ul>
+        </div>
+
+        <main class="main">
+            <!-- Главная страница -->
+            <section v-if="currentPage === 'home'" class="page home-page">
+                <div class="hero">
+                    <div class="container">
+                        <h2>Найдите идеальный кружок для вашего ребенка</h2>
+                        <p>Более 500 кружков в вашем регионе: спорт, искусство, наука, языки и многое другое</p>
+                        <button class="btn-primary" @click="currentPage='search'">Найти кружки</button>
+                    </div>
+                </div>
+                
+                <div class="container">
+                    <div class="features">
+                        <div class="feature-card">
+                            <i class="fas fa-search"></i>
+                            <h3>Удобный поиск</h3>
+                            <p>Ищите кружки по местоположению, возрасту, интересам и времени занятий</p>
+                        </div>
+                        <div class="feature-card">
+                            <i class="fas fa-map-marked-alt"></i>
+                            <h3>Интерактивная карта</h3>
+                            <p>Смотрите расположение кружков на карте и выбирайте самый удобный вариант</p>
+                        </div>
+                        <div class="feature-card">
+                            <i class="fas fa-calendar-check"></i>
+                            <h3>Онлайн-запись</h3>
+                            <p>Записывайтесь на занятия прямо на сайте без необходимости куда-то звонить</p>
+                        </div>
+                        <div class="feature-card">
+                            <i class="fas fa-bell"></i>
+                            <h3>Уведомления</h3>
+                            <p>Получайте напоминания о занятиях и узнавайте о новых кружках первыми</p>
+                        </div>
+                    </div>
+                    
+                    <div class="categories">
+                        <h2>Популярные категории</h2>
+                        <div class="category-list">
+                            <div class="category-card" v-for="category in categories" :key="category.id" @click="filterByCategory(category.name)">
+                                <div class="category-icon" :style="{backgroundColor: category.color}">
+                                    <i :class="category.icon"></i>
+                                </div>
+                                <h3>{{ category.name }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Страница поиска -->
+            <section v-if="currentPage === 'search'" class="page search-page">
+                <div class="container">
+                    <h2>Поиск кружков</h2>
+                    
+                    <div class="search-filters">
+                        <div class="filter-group">
+                            <label for="location"><i class="fas fa-map-marker-alt"></i> Местоположение</label>
+                            <select id="location" v-model="searchFilters.location">
+                                <option value="">Все районы</option>
+                                <option value="Центральный">Центральный район</option>
+                                <option value="Северный">Северный район</option>
+                                <option value="Южный">Южный район</option>
+                                <option value="Западный">Западный район</option>
+                                <option value="Восточный">Восточный район</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label for="age"><i class="fas fa-child"></i> Возраст ребенка</label>
+                            <select id="age" v-model="searchFilters.age">
+                                <option value="">Любой возраст</option>
+                                <option value="3-5">3-5 лет</option>
+                                <option value="6-8">6-8 лет</option>
+                                <option value="9-11">9-11 лет</option>
+                                <option value="12-14">12-14 лет</option>
+                                <option value="15-17">15-17 лет</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label for="category"><i class="fas fa-tag"></i> Категория</label>
+                            <select id="category" v-model="searchFilters.category">
+                                <option value="">Все категории</option>
+                                <option v-for="category in categories" :value="category.name">{{ category.name }}</option>
+                            </select>
+                        </div>
+                        
+                        <div class="filter-group">
+                            <label for="weekday"><i class="fas fa-calendar-day"></i> День недели</label>
+                            <select id="weekday" v-model="searchFilters.weekday">
+                                <option value="">Любой день</option>
+                                <option value="Понедельник">Понедельник</option>
+                                <option value="Вторник">Вторник</option>
+                                <option value="Среда">Среда</option>
+                                <option value="Четверг">Четверг</option>
+                                <option value="Пятница">Пятница</option>
+                                <option value="Суббота">Суббота</option>
+                                <option value="Воскресенье">Воскресенье</option>
+                            </select>
+                        </div>
+                        
+                        <button class="btn-secondary" @click="applyFilters">Применить фильтры</button>
+                        <button class="btn-outline" @click="resetFilters">Сбросить фильтры</button>
+                    </div>
+                    
+                    <div class="search-results">
+                        <h3>Найдено кружков: {{ filteredClubs.length }}</h3>
+                        
+                        <div class="club-cards">
+                            <div class="club-card" v-for="club in filteredClubs" :key="club.id">
+                                <div class="club-image" :style="{backgroundColor: getCategoryColor(club.category)}">
+                                    <i :class="getCategoryIcon(club.category)"></i>
+                                </div>
+                                <div class="club-info">
+                                    <h3>{{ club.name }}</h3>
+                                    <p class="club-category">{{ club.category }}</p>
+                                    <p><i class="fas fa-map-marker-alt"></i> {{ club.location }}</p>
+                                    <p><i class="fas fa-child"></i> Возраст: {{ club.ageRange }}</p>
+                                    <p><i class="fas fa-calendar-day"></i> {{ club.schedule }}</p>
+                                    <p><i class="fas fa-ruble-sign"></i> {{ club.price }} руб./мес</p>
+                                    <div class="club-actions">
+                                        <button class="btn-small" @click="showClubDetails(club)">Подробнее</button>
+                                        <button class="btn-primary btn-small" @click="enrollToClub(club)" :disabled="isEnrolled(club.id)">{{ isEnrolled(club.id) ? 'Записан' : 'Записаться' }}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Страница с картой -->
+            <section v-if="currentPage === 'map'" class="page map-page">
+                <div class="container">
+                    <h2>Кружки на карте</h2>
+                    <p>Выберите кружок на карте для просмотра подробной информации</p>
+                    
+                    <div class="map-container">
+                        <div id="map" ref="mapContainer"></div>
+                        <div class="map-sidebar">
+                            <h3>Кружки поблизости</h3>
+                            <div class="club-list">
+                                <div class="club-item" v-for="club in clubs.slice(0, 5)" :key="club.id" @click="centerMapOnClub(club)">
+                                    <h4>{{ club.name }}</h4>
+                                    <p><i class="fas fa-map-marker-alt"></i> {{ club.location }}</p>
+                                    <p><i class="fas fa-child"></i> {{ club.ageRange }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Страница с рекомендациями -->
+            <section v-if="currentPage === 'recommendations'" class="page recommendations-page">
+                <div class="container">
+                    <h2>Персональные рекомендации</h2>
+                    <p>На основе интересов вашего ребенка</p>
+                    
+                    <div class="recommendations-filters">
+                        <div class="child-profile">
+                            <h3>Профиль ребенка</h3>
+                            <div class="profile-form">
+                                <div class="form-group">
+                                    <label>Возраст ребенка</label>
+                                    <input type="number" v-model="childProfile.age" min="3" max="17" placeholder="Например, 8">
+                                </div>
+                                
+                                <div class="form-group">
+                                    <label>Интересы</label>
+                                    <div class="interests">
+                                        <span class="interest-tag" v-for="interest in interests" 
+                                              :class="{active: childProfile.interests.includes(interest)}"
+                                              @click="toggleInterest(interest)">
+                                            {{ interest }}
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                                <button class="btn-primary" @click="generateRecommendations">Сгенерировать рекомендации</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="recommendations-results" v-if="recommendedClubs.length > 0">
+                        <h3>Рекомендуемые кружки</h3>
+                        <div class="club-cards">
+                            <div class="club-card" v-for="club in recommendedClubs" :key="club.id">
+                                <div class="club-image" :style="{backgroundColor: getCategoryColor(club.category)}">
+                                    <i :class="getCategoryIcon(club.category)"></i>
+                                </div>
+                                <div class="club-info">
+                                    <h3>{{ club.name }}</h3>
+                                    <p class="club-category">{{ club.category }}</p>
+                                    <p><i class="fas fa-map-marker-alt"></i> {{ club.location }}</p>
+                                    <p><i class="fas fa-child"></i> Возраст: {{ club.ageRange }}</p>
+                                    <p><i class="fas fa-calendar-day"></i> {{ club.schedule }}</p>
+                                    <p><i class="fas fa-ruble-sign"></i> {{ club.price }} руб./мес</p>
+                                    <div class="match-percentage">
+                                        Совпадение: {{ club.matchPercentage }}%
+                                    </div>
+                                    <div class="club-actions">
+                                        <button class="btn-small" @click="showClubDetails(club)">Подробнее</button>
+                                        <button class="btn-primary btn-small" @click="enrollToClub(club)" :disabled="isEnrolled(club.id)">{{ isEnrolled(club.id) ? 'Записан' : 'Записаться' }}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+                       <!-- Личный кабинет -->
+                       <section v-if="currentPage === 'account'" class="page account-page">
+                        <div class="container">
+                            <div class="account-header">
+                                <h2><i class="fas fa-user"></i> Личный кабинет</h2>
+                                <div class="user-info">
+                                    <div class="avatar">
+                                        <i class="fas fa-user-circle"></i>
+                                    </div>
+                                    <div>
+                                        <h3>Анна Петрова</h3>
+                                        <p>Мама двоих детей: Саша (8 лет) и Маша (5 лет)</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="account-content">
+                                <div class="account-sidebar">
+                                    <ul>
+                                        <li :class="{active: accountTab === 'enrollments'}"><a href="#" @click.prevent="accountTab = 'enrollments'">Мои записи</a></li>
+                                        <li :class="{active: accountTab === 'notifications'}"><a href="#" @click.prevent="accountTab = 'notifications'">
+                                            Уведомления
+                                            <span class="notification-badge" v-if="unreadNotifications > 0">{{unreadNotifications}}</span>
+                                        </a></li>
+                                        <li :class="{active: accountTab === 'children'}"><a href="#" @click.prevent="accountTab = 'children'">Дети</a></li>
+                                        <li :class="{active: accountTab === 'settings'}"><a href="#" @click.prevent="accountTab = 'settings'">Настройки</a></li>
+                                    </ul>
+                                </div>
+                                
+                                <div class="account-main">
+                                    <!-- Мои записи -->
+                                    <div v-if="accountTab === 'enrollments'" class="tab-content">
+                                        <h3>Текущие записи</h3>
+                                        <div class="enrollments-list">
+                                            <div class="enrollment-card" v-for="enrollment in userEnrollments" :key="enrollment.id">
+                                                <div class="enrollment-header">
+                                                    <h4>{{ enrollment.clubName }}</h4>
+                                                    <span class="enrollment-status" :class="enrollment.status">{{ enrollment.status === 'active' ? 'Активна' : 'Ожидает' }}</span>
+                                                </div>
+                                                <p><i class="fas fa-calendar-day"></i> {{ enrollment.schedule }}</p>
+                                                <p><i class="fas fa-map-marker-alt"></i> {{ enrollment.location }}</p>
+                                                <p><i class="fas fa-child"></i> {{ enrollment.childName }}</p>
+                                                <div class="enrollment-actions">
+                                                    <button class="btn-small btn-outline" @click="cancelEnrollment(enrollment)">Отменить запись</button>
+                                                    <button class="btn-small">Перенести занятие</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Уведомления -->
+                                    <div v-if="accountTab === 'notifications'" class="tab-content">
+                                        <h3>Уведомления</h3>
+                                        <div class="notifications-list">
+                                            <div class="notification" v-for="notification in notifications" :key="notification.id" :class="{unread: !notification.read}">
+                                                <div class="notification-icon">
+                                                    <i :class="notification.icon"></i>
+                                                </div>
+                                                <div class="notification-content">
+                                                    <h4>{{ notification.title }}</h4>
+                                                    <p>{{ notification.message }}</p>
+                                                    <span class="notification-time">{{ notification.time }}</span>
+                                                </div>
+                                                <button class="notification-close" @click="markAsRead(notification)" v-if="!notification.read">Отметить как прочитанное</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Дети -->
+                                    <div v-if="accountTab === 'children'" class="tab-content">
+                                        <h3>Мои дети</h3>
+                                        <div class="children-list">
+                                            <div class="child-card" v-for="child in userChildren" :key="child.id">
+                                                <div class="child-avatar">
+                                                    <i class="fas fa-child"></i>
+                                                </div>
+                                                <div class="child-info">
+                                                    <h4>{{ child.name }}</h4>
+                                                    <p>{{ child.age }} лет</p>
+                                                    <p><strong>Интересы:</strong> {{ child.interests.join(', ') }}</p>
+                                                </div>
+                                                <div class="child-actions">
+                                                    <button class="btn-small" @click="editChild(child)">Редактировать</button>
+                                                    <button class="btn-small btn-danger" @click="deleteChild(child.id)">Удалить</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <button class="btn-primary" @click="addNewChild">Добавить ребенка</button>
+                                    </div>
+                                    
+                                    <!-- Настройки -->
+                                    <div v-if="accountTab === 'settings'" class="tab-content">
+                                        <h3>Настройки аккаунта</h3>
+                                        <div class="settings-form">
+                                            <div class="form-group">
+                                                <label>Уведомления по email</label>
+                                                <label class="switch">
+                                                    <input type="checkbox" v-model="settings.emailNotifications">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="form-group">
+                                                <label>Уведомления в браузере</label>
+                                                <label class="switch">
+                                                    <input type="checkbox" v-model="settings.browserNotifications">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="form-group">
+                                                <label>Напоминания о занятиях</label>
+                                                <label class="switch">
+                                                    <input type="checkbox" v-model="settings.reminders">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                            <button class="btn-primary" @click="saveSettings">Сохранить настройки</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+        
+                    <!-- Модальное окно с деталями кружка -->
+                    <div class="modal-overlay" v-if="selectedClub" @click="selectedClub = null">
+                        <div class="modal" @click.stop>
+                            <button class="modal-close" @click="selectedClub = null">&times;</button>
+                            <div class="modal-content">
+                                <h2>{{ selectedClub.name }}</h2>
+                                <div class="club-details">
+                                    <p><strong>Категория:</strong> {{ selectedClub.category }}</p>
+                                    <p><strong>Местоположение:</strong> {{ selectedClub.location }}</p>
+                                    <p><strong>Адрес:</strong> {{ selectedClub.address }}</p>
+                                    <p><strong>Возраст детей:</strong> {{ selectedClub.ageRange }}</p>
+                                    <p><strong>Расписание:</strong> {{ selectedClub.schedule }}</p>
+                                    <p><strong>Стоимость:</strong> {{ selectedClub.price }} руб./месяц</p>
+                                    <p><strong>Описание:</strong> {{ selectedClub.description }}</p>
+                                    <p><strong>Контакты:</strong> {{ selectedClub.contacts }}</p>
+                                    <p><strong>Рейтинг:</strong> {{ selectedClub.rating }}/5</p>
+                                </div>
+                                <div class="modal-actions">
+                                    <button class="btn-outline" @click="selectedClub = null">Закрыть</button>
+                                    <button class="btn-primary" @click="enrollToClub(selectedClub)" :disabled="isEnrolled(selectedClub.id)">{{ isEnrolled(selectedClub.id) ? 'Вы уже записаны' : 'Записаться' }}</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+        
+                    <!-- Модальное окно для добавления/редактирования ребенка -->
+                    <div class="modal-overlay" v-if="childModalOpen" @click="closeChildModal">
+                        <div class="modal" @click.stop>
+                            <button class="modal-close" @click="closeChildModal">&times;</button>
+                            <div class="modal-content">
+                                <h2>{{ editingChildId ? 'Редактировать ребенка' : 'Добавить ребенка' }}</h2>
+                                
+                                <div class="child-form">
+                                    <div class="form-group">
+                                        <label for="childName">Имя ребенка *</label>
+                                        <input type="text" id="childName" v-model="childForm.name" placeholder="Введите имя">
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label for="childAge">Возраст *</label>
+                                        <input type="number" id="childAge" v-model="childForm.age" min="1" max="18" placeholder="Возраст">
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label>Пол</label>
+                                        <div class="gender-options">
+                                            <label class="gender-option">
+                                                <input type="radio" v-model="childForm.gender" value="male">
+                                                <span class="gender-label">Мальчик</span>
+                                            </label>
+                                            <label class="gender-option">
+                                                <input type="radio" v-model="childForm.gender" value="female">
+                                                <span class="gender-label">Девочка</span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label>Интересы</label>
+                                        <div class="interests">
+                                            <span class="interest-tag" v-for="interest in interests" 
+                                                  :class="{active: childForm.interests.includes(interest)}"
+                                                  @click="toggleChildInterest(interest)">
+                                                {{ interest }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="form-group">
+                                        <label for="childNotes">Дополнительная информация</label>
+                                        <textarea id="childNotes" v-model="childForm.notes" rows="3" placeholder="Аллергии, особенности здоровья, предпочтения..."></textarea>
+                                    </div>
+                                </div>
+                                
+                                <div class="modal-actions">
+                                    <button class="btn-outline" @click="closeChildModal">Отмена</button>
+                                    <button class="btn-primary" @click="saveChild" :disabled="!childForm.name || !childForm.age">
+                                        {{ editingChildId ? 'Сохранить изменения' : 'Добавить ребенка' }}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+            <!-- Модальное окно с деталями кружка -->
+            <div class="modal-overlay" v-if="selectedClub" @click="selectedClub = null">
+                <div class="modal" @click.stop>
+                    <button class="modal-close" @click="selectedClub = null">&times;</button>
+                    <div class="modal-content">
+                        <h2>{{ selectedClub.name }}</h2>
+                        <div class="club-details">
+                            <p><strong>Категория:</strong> {{ selectedClub.category }}</p>
+                            <p><strong>Местоположение:</strong> {{ selectedClub.location }}</p>
+                            <p><strong>Адрес:</strong> {{ selectedClub.address }}</p>
+                            <p><strong>Возраст детей:</strong> {{ selectedClub.ageRange }}</p>
+                            <p><strong>Расписание:</strong> {{ selectedClub.schedule }}</p>
+                            <p><strong>Стоимость:</strong> {{ selectedClub.price }} руб./месяц</p>
+                            <p><strong>Описание:</strong> {{ selectedClub.description }}</p>
+                            <p><strong>Контакты:</strong> {{ selectedClub.contacts }}</p>
+                            <p><strong>Рейтинг:</strong> {{ selectedClub.rating }}/5</p>
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn-outline" @click="selectedClub = null">Закрыть</button>
+                            <button class="btn-primary" @click="enrollToClub(selectedClub)" :disabled="isEnrolled(selectedClub.id)">{{ isEnrolled(selectedClub.id) ? 'Вы уже записаны' : 'Записаться' }}</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Футер -->
+        <footer class="footer">
+            <div class="container">
+                <div class="footer-content">
+                    <div class="footer-section">
+                        <h3>Кружок</h3>
+                        <p>Сервис для поиска и записи детей в кружки по интересам</p>
+                    </div>
+                    <div class="footer-section">
+                        <h3>Контакты</h3>
+                        <p><i class="fas fa-envelope"></i> info@kruzhok.ru</p>
+                        <p><i class="fas fa-phone"></i> +7 (800) 123-45-67</p>
+                    </div>
+                    <div class="footer-section">
+                        <h3>Мы в соцсетях</h3>
+                        <div class="social-icons">
+                            <i class="fab fa-vk"></i>
+                            <i class="fab fa-telegram"></i>
+                            <i class="fab fa-whatsapp"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="footer-bottom">
+                    <p>&copy; 2026 Кружок.</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
